@@ -12,6 +12,9 @@
   K.THEMES = {
     paper: { bg: '#EEEAE2', ink: '#151413', dim: '#8C877D', faint: 'rgba(21,20,19,.10)', panel: '#FFFFFF',
       a: '#151413', b: '#D8432E', acc: '#151413', hi: '#D8432E', bad: '#D8432E' },
+    // The M.D. newsletter (the-md.beehiiv.com): white, cornflower blue, warm near-black, Lexend.
+    md: { bg: '#FFFFFF', ink: '#1E1A17', dim: '#7D828C', faint: 'rgba(74,134,240,.14)', panel: '#FFFFFF',
+      a: '#1E1A17', b: '#4A86F0', acc: '#4A86F0', hi: '#4A86F0', bad: '#E5484D', wash: '#6B95EE' },
     neon: { bg: '#0B0B0D', ink: '#F5F5F7', dim: '#9A9AA6', faint: 'rgba(255,255,255,.08)', panel: 'rgba(16,17,24,.88)',
       a: '#F07A2B', b: '#2BB673', acc: '#8A6CF0', hi: '#F5D33F', bad: '#FF4D6D' },
   };
@@ -19,6 +22,18 @@
   K.theme = (c) => Object.assign(K.C, typeof c === 'string' ? K.THEMES[c] : c);
   // a flat panel of the theme's background over a band of the frame (the graphics half of a split)
   K.paper = (y0, y1) => K.el('', K.box(0, y0, K.W, y1 - y0, { background: K.C.bg }));
+  // a painted wash (like a watercolour hero image) over a band: base colour with soft lighter and
+  // darker blotches from SVG turbulence. Static, so it costs nothing per frame.
+  K.wash = (y0, y1, base = K.C.wash || K.C.b, seed = 3) => {
+    const h = y1 - y0, id = 'w' + seed;
+    return K.el(`<svg width="${K.W}" height="${h}"><defs><filter id="${id}" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.006 0.012" numOctaves="4" seed="${seed}"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -0.55"/></filter>
+      <filter id="${id}d"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="${seed + 7}"/>
+      <feColorMatrix values="0 0 0 0 0.12  0 0 0 0 0.2  0 0 0 0 0.55  0 0 0 1.2 -0.6"/></filter></defs>
+      <rect width="100%" height="100%" fill="${base}"/><rect width="100%" height="100%" filter="url(#${id})" opacity=".35"/>
+      <rect width="100%" height="100%" filter="url(#${id}d)" opacity=".5"/></svg>`, K.box(0, y0, K.W, h));
+  };
   // an inline SVG covering the stage; draw paths in it with K.stroke
   K.svg = (inner, parent) => K.el(`<svg width="${K.W}" height="${K.H}" viewBox="0 0 ${K.W} ${K.H}" style="overflow:visible">${inner}</svg>`, K.box(0, 0, K.W, K.H), parent);
   // draw an SVG path or shape's outline from 0 to 1 between t0 and t0+dur

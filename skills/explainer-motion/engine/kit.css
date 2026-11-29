@@ -1,3 +1,6 @@
+@font-face{font-family:'Lexend';src:url(__FONT:Lexend-Regular.woff2__) format('woff2');font-weight:400}
+@font-face{font-family:'Lexend';src:url(__FONT:Lexend-SemiBold.woff2__) format('woff2');font-weight:600}
+@font-face{font-family:'Lexend';src:url(__FONT:Lexend-Bold.woff2__) format('woff2');font-weight:700}
 @font-face{font-family:'Instrument Serif';src:url(__FONT:InstrumentSerif-Regular.woff2__) format('woff2');font-style:normal}
 @font-face{font-family:'Instrument Serif';src:url(__FONT:InstrumentSerif-Italic.woff2__) format('woff2');font-style:italic}
 /* explainer kit styles: dark glass panels, coloured edges, Geist + Geist Mono. */
@@ -17,3 +20,4 @@
 .line{position:absolute;height:6px;border-radius:3px;transform-origin:0 50%}
 .serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:-.01em;line-height:.95}
 .paper{color:#151413}
+.lexend{font-family:'Lexend',system-ui,sans-serif;letter-spacing:-.02em;line-height:1}
