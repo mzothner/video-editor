@@ -51,9 +51,29 @@ K.scene({T: 13.2});                                   // clip length; transparen
 | `K.card(x, y, w, h, colour, html, {parent})` | glass card with a coloured edge and glow (class `card`) |
 | `K.on(t => …)` | anything else, per frame |
 | `K.scene({T, bg})` | finish the clip; `bg: null` (default) renders with alpha |
-| `K.C`, `K.theme({...})` | colours: `a`, `b` (the two sides), `acc`, `hi`, `bad`, `ink`, `dim` |
+| `K.C`, `K.theme('paper' or 'neon' or {...})` | colours: `bg`, `ink`, `dim`, `a`, `b` (the two sides), `acc`, `hi`, `bad`. `paper` (default): warm off-white, black ink, one red. Put a brand's colours here |
+| `K.paper(y0, y1)` | a flat panel in the theme's background, e.g. `(0, 880)` for the top of a split |
+| `K.svg(inner)`, `K.stroke(el, t0, dur)` | an SVG over the stage, and draw a path or shape's outline on |
 
 `M` (motion.js) is there too: `M.S` (spring), `M.track` (many-target springs), `M.eo` / `M.eio` (easing), `M.icon(name, size, colour, stroke)`, `M.setText`. Its one-shape-and-cursor scene (`M.scene`) is still available for Product split interactions (`references/engine-api.md`).
+
+## Type
+
+The class `serif` is Instrument Serif (OFL), regular and italic, for the few big words and numbers. Use the sans (Geist) at 40 px and up for short labels. To match a brand, add its fonts to `engine/fonts/` (woff2, with a licence that allows it) and an `@font-face` in `kit.css` using `url(__FONT:file.woff2__)`; `build.py` inlines it.
+
+## Example video, v2 (the look the user preferred)
+
+The project `explainer-01` has nine inserts in `src/clips/`, sharing `_paper.js`:
+- a single italic word as a chapter title;
+- two circles whose areas are to scale (18% vs under 5%);
+- two big numbers with an arrow;
+- three "M" slots;
+- a slice of a pay bar dropping into a jar;
+- a bill falling through three shelves;
+- toggles that are on by default against opt-in;
+- three blocks snapping together.
+
+Each is 3–7 s inside a split, and the creator is full frame the rest of the time, with punch-ins (1.12–1.25×) every 10–15 s for energy.
 
 ## Patterns that read as high budget
 

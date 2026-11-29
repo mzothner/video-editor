@@ -1,3 +1,5 @@
+@font-face{font-family:'Instrument Serif';src:url(__FONT:InstrumentSerif-Regular.woff2__) format('woff2');font-style:normal}
+@font-face{font-family:'Instrument Serif';src:url(__FONT:InstrumentSerif-Italic.woff2__) format('woff2');font-style:italic}
 /* explainer kit styles: dark glass panels, coloured edges, Geist + Geist Mono. */
 #shape,#cursor{display:none}
 #stage{color:#F5F5F7;font-feature-settings:"tnum" 1,"ss01" 1}
@@ -13,3 +15,5 @@
 .dim{color:#9A9AA6}
 .cap{font-family:'Geist Mono',monospace;font-size:24px;letter-spacing:.14em;text-transform:uppercase;color:#9A9AA6}
 .line{position:absolute;height:6px;border-radius:3px;transform-origin:0 50%}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:-.01em;line-height:.95}
+.paper{color:#151413}

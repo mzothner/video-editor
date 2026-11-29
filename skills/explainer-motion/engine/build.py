@@ -16,6 +16,8 @@ def build(src, dst):
     js = ''.join(p.read_text() for p in sorted(here.glob('_*.js'))) + js
     # explainer-motion: the kit's styles and script ride along with every clip (kit.css, kit.js)
     kitcss = open(E/'kit.css').read() if (E/'kit.css').exists() else ''
+    # __FONT:name.woff2__ in the kit's css becomes the font file from engine/fonts, inlined
+    kitcss = re.sub(r'__FONT:([\w.-]+)__', lambda m: 'data:font/woff2;base64,' + b64(E/'fonts'/m.group(1)), kitcss)
     kitjs = open(E/'kit.js').read() if (E/'kit.js').exists() else ''
     base = open(E/'base.css').read().replace('__GEIST__', b64(E/'fonts/Geist-Variable.woff2')).replace('__GEISTMONO__', b64(E/'fonts/GeistMono-Medium.woff2'))
     html = (f'<!doctype html><html><head><meta charset="utf-8"><title>{title}</title><style>{base}{kitcss}{css}</style></head><body>\n'

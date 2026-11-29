@@ -7,9 +7,25 @@
   K.W = 1080; K.H = 1920;
   // Theme: change per channel in the clip or with K.theme({...}). Meaning, not decoration:
   // a = side A of a comparison, b = side B, acc = structure, hi = highlight, bad = warning.
-  K.C = { ink: '#F5F5F7', dim: '#9A9AA6', faint: 'rgba(255,255,255,.08)', panel: 'rgba(16,17,24,.88)',
-    a: '#F07A2B', b: '#2BB673', acc: '#8A6CF0', hi: '#F5D33F', bad: '#FF4D6D' };
-  K.theme = (c) => Object.assign(K.C, c);
+  // paper (default): warm off-white, black ink, ONE accent; restrained on purpose (see graphics.md).
+  // neon: the dense dark look of the first edit, only when a user asks for it.
+  K.THEMES = {
+    paper: { bg: '#EEEAE2', ink: '#151413', dim: '#8C877D', faint: 'rgba(21,20,19,.10)', panel: '#FFFFFF',
+      a: '#151413', b: '#D8432E', acc: '#151413', hi: '#D8432E', bad: '#D8432E' },
+    neon: { bg: '#0B0B0D', ink: '#F5F5F7', dim: '#9A9AA6', faint: 'rgba(255,255,255,.08)', panel: 'rgba(16,17,24,.88)',
+      a: '#F07A2B', b: '#2BB673', acc: '#8A6CF0', hi: '#F5D33F', bad: '#FF4D6D' },
+  };
+  K.C = { ...K.THEMES.paper };
+  K.theme = (c) => Object.assign(K.C, typeof c === 'string' ? K.THEMES[c] : c);
+  // a flat panel of the theme's background over a band of the frame (the graphics half of a split)
+  K.paper = (y0, y1) => K.el('', K.box(0, y0, K.W, y1 - y0, { background: K.C.bg }));
+  // an inline SVG covering the stage; draw paths in it with K.stroke
+  K.svg = (inner, parent) => K.el(`<svg width="${K.W}" height="${K.H}" viewBox="0 0 ${K.W} ${K.H}" style="overflow:visible">${inner}</svg>`, K.box(0, 0, K.W, K.H), parent);
+  // draw an SVG path or shape's outline from 0 to 1 between t0 and t0+dur
+  K.stroke = (el, t0, dur = 0.6) => {
+    el.setAttribute('pathLength', '1'); el.style.strokeDasharray = '1';
+    return K.on((t) => { el.style.strokeDashoffset = (1 - M.eio((t - t0) / dur)).toFixed(4); });
+  };
   // Safe area for 1080x1920 on TikTok, Reels and Shorts together: x 120..888 is fully safe;
   // the top 288 px are covered by the app's tabs. In a split, graphics live in y 300..860.
   K.TOP = { x: 60, y: 300, w: 960, h: 560 };
