@@ -153,6 +153,8 @@ v2 push        # prints the private link: give it to the user
 
 - Set `.v2/config.json` → `"assemble": "scripts/build.sh"` and `"render": "out/final.mp4"`.
 - Write one `--change` per beat, in words the viewer would use.
+- Tightened pauses all through the video are one plain change (`--change "video src/edl.json: pauses tightened, 141 s to 136 s, no words removed"`). v2's `cut <where> <seconds>s <what>` form is for a single removed stretch.
+- Keep `README.md` current: its first line is the video's title on v2.video.
 - Then the user watches on v2.video, on their phone too, and leaves timed comments. Run `v2 comments`, fix only what each comment asks, re-render only the clips that changed, then save with `--resolves <id>` and push again.
 
 In your summary, tell the user:
