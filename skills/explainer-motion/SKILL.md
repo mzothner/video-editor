@@ -72,7 +72,7 @@ Read `references/styles.md` and choose one style. Choose from the content first,
 
 | The video is mostly… | Style |
 |---|---|
-| numbers, comparisons, a system or process (finance, policy, science, how-it-works) | **Data split** |
+| numbers, comparisons, a system or process (finance, policy, science, how-it-works) | **Story diagrams** (Data split only if the user asks for a dense edit) |
 | a tool, product or app being explained | **Product split** |
 | an opinion, a story or a hot take, with few facts | **Punch & pop** |
 | personal or emotional, or the footage is the point | **Raw** |
@@ -107,14 +107,15 @@ Rules worth keeping. They are measured on top Reels or taken from the platforms'
 
 - **The speaker always stays on screen.** Change their layout instead of cutting away.
 - **Hook:** frame 0 is the speaker or a strong visual, never black or a logo. The first layout change lands at about 0.6 to 1.0 s, on the first charged word.
-- **Pacing:** something changes every 2 to 4 s, whether a new element, a layout change or a punch-in. Layout changes are hard cuts. Ease the speaker between layouts (`"move": "spring"`) only now and then.
+- **Pacing:** something changes every few seconds, but most changes are the creator: a punch-in, a cut, a new framing. Graphics are inserts of 2 to 5 s, a few a minute, never wallpaper. Read the taste rules at the top of `references/graphics.md` before planning. Layout changes are hard cuts.
+- **Graphics never repeat the voiceover.** Show the structure, the scale or the picture behind the words. On-screen text is a few big words, never a transcript.
 - **Safe zones at 1080×1920:**
   - The app's chrome covers the top 288 px, the bottom 672 px and the right 192 px. TikTok's buttons block x ≥ 780 below y = 840.
   - Graphics in a split live in y 300 to 860 and x 60 to 1020. Text in the lower part of the frame stays within x 120 to 888 and above y 1248.
 - **Captions get added on the platform later.** Keep the seam (y ≈ 880 in a split) and y 1150 to 1450 in full-frame shots free of graphic text.
 - **Colour means something.** One colour per side of a comparison (for example US orange, other country green), one for structure, one for highlights, and red only for warnings or "falling". Keep the same meaning across the whole video.
 
-Save the plan as a table (time, line, layout, graphic, the words it lands on) in your summary to the user. Don't wait for approval. v2 is the review loop.
+If the user gave a reference video, extract its style first (`v2 style extract`) and match it: palette, type, how long graphics stay, how much of the runtime is the creator. Save the plan as a table (time, line, layout, graphic, the words it lands on) in your summary to the user. Don't wait for approval. v2 is the review loop.
 
 ## 7. Build the clips
 

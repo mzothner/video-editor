@@ -1,5 +1,23 @@
 # Graphics kit
 
+## Taste first (from the user's review of v1, 2026-11-29)
+
+v1 of the first video was rejected as "too busy". These rules win over everything else in this file:
+
+- **Stay on the creator.** The creator is the show. Graphics are short inserts, 2 to 5 s each, at most a few a minute, with whole stretches of plain talking head between them. Don't fill every beat.
+- **Never transcribe the voiceover.** If the words on screen are the words being said, cut them. A graphic shows what the voice *can't*: a diagram of how the parts connect, a map, a flow of money, a before and after, a scale comparison, a metaphor, a real photo or clip.
+- **Few words, big.** At most about 3 to 5 words on screen at once, at 60 px and up on a 1080-wide frame. No small print, no captions under labels, no stat rows. If it needs reading, it's the wrong graphic.
+- **One idea per graphic,** shown simply and held still long enough to land, then gone.
+- **No "AI-default" design.** Each of these marks a generic AI edit; leave them out unless the reference uses them:
+  - bright multicolour palettes, with a different neon per element;
+  - glowing outlined boxes and glass cards;
+  - mono-caps tracked labels ("01 · HOW IT WORKS");
+  - grid backdrops;
+  - every number counting up;
+  - checklists of the script;
+  - kinetic words echoing speech.
+- **Take the look from a reference, not from the kit's defaults.** Run `v2 style extract` on the reference the user gives and follow its palette, type, layout and pacing. Without one, use a restrained palette (near-black, off-white, one accent) and type with character, not a default UI font.
+
 A clip is an HTML fragment. `engine/build.py` wraps it with the engine (`motion.js`, as `M`), the kit (`kit.js`, as `K`), the fonts, and every `_*.js` / `_*.css` beside it. `render.js` draws frame by frame with motion blur to ProRes 4444 with alpha. Every style is a pure function of `t`: no CSS transitions, no timers.
 
 ```html

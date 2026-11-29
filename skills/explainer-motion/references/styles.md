@@ -2,7 +2,22 @@
 
 Pick one style per video. Each one sets the layout mix, the pace, the graphics vocabulary and the defaults for `src/style.md`. A reference video (`v2 style extract`) or the user's brand overrides any of them.
 
-## Data split (default for explainers with numbers)
+## Story diagrams (default for explainers)
+
+The creator on full frame most of the time (about 65 to 80%). Graphics come in as short inserts that show the *idea*, not the sentence:
+
+- a diagram of how the parts connect;
+- a map;
+- money flowing between boxes;
+- a scale comparison (two shapes, not two bars with labels);
+- a single huge number when the number is the point;
+- a real image or clip.
+
+Each insert is 2 to 5 s and comes as a split, a cutaway with the creator back within about 3 s, or a picture beside them. Text is three to five words at most, big. The look comes from the reference (`v2 style extract`); with none, use near-black, off-white and one accent, with editorial type.
+
+## Data split (only when asked for a dense, kallaway-style edit)
+
+The user called this too busy on its first use (graphics on every beat, the words on screen echoing the voiceover). Use it only when the user asks for that density, and even then apply the taste rules in `graphics.md`.
 
 Use it for finance, policy, health, science, "how X works", comparisons of countries, plans or prices. It's kallaway's look turned toward data.
 
