@@ -19,6 +19,10 @@ def build(src, dst):
     # __FONT:name.woff2__ in the kit's css becomes the font file from engine/fonts, inlined
     kitcss = re.sub(r'__FONT:([\w.-]+)__', lambda m: 'data:font/woff2;base64,' + b64(E/'fonts'/m.group(1)), kitcss)
     kitjs = open(E/'kit.js').read() if (E/'kit.js').exists() else ''
+    # icons ride along with every clip; the world map (~500 KB) only with clips that use K.map
+    kitjs = (open(E/'icons.js').read() if (E/'icons.js').exists() else '') + kitjs
+    if 'K.map' in js and (E/'world.js').exists():
+        kitjs = open(E/'world.js').read() + kitjs
     base = open(E/'base.css').read().replace('__GEIST__', b64(E/'fonts/Geist-Variable.woff2')).replace('__GEISTMONO__', b64(E/'fonts/GeistMono-Medium.woff2'))
     html = (f'<!doctype html><html><head><meta charset="utf-8"><title>{title}</title><style>{base}{kitcss}{css}</style></head><body>\n'
             f'<div id="wrap"><div id="stage"><div id="world">{slot("world")}<div id="shape">{slot("shape")}</div>{slot("over")}</div>{CURSOR}</div></div>\n'

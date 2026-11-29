@@ -16,6 +16,15 @@ v1 of the first video was rejected as "too busy". These rules win over everythin
   - every number counting up;
   - checklists of the script;
   - kinetic words echoing speech.
+- **But not too few, and not plain shapes** (the review of v3, 2026-11-29). With the creator full frame 70% of the time and only circles, toggles and boxes, it was "too light" and the "wrong kind of visual". Two things fixed it:
+  - **Give every named part its own picture.** Each program, step or country the speaker introduces gets one, and the creator stays in the lower half during the stretch. Aim for the creator full frame 35–55% of the runtime.
+  - **Use visuals with substance:**
+    - a world map that flies and zooms (`K.map`);
+    - real-world objects as icon tiles with depth (`K.obj`), such as piggy bank, shield, government building, hospital, receipt;
+    - coins moving between them;
+    - a heartbeat line;
+    - a GDP coin with its slice cut out;
+    - a grid of 1,000 squares for 99.9%.
 - **Take the look from a reference, not from the kit's defaults.** Run `v2 style extract` on the reference the user gives and follow its palette, type, layout and pacing. Without one, use a restrained palette (near-black, off-white, one accent) and type with character, not a default UI font.
 
 A clip is an HTML fragment. `engine/build.py` wraps it with the engine (`motion.js`, as `M`), the kit (`kit.js`, as `K`), the fonts, and every `_*.js` / `_*.css` beside it. `render.js` draws frame by frame with motion blur to ProRes 4444 with alpha. Every style is a pure function of `t`: no CSS transitions, no timers.
@@ -54,6 +63,9 @@ K.scene({T: 13.2});                                   // clip length; transparen
 | `K.C`, `K.theme('paper' or 'neon' or {...})` | colours: `bg`, `ink`, `dim`, `a`, `b` (the two sides), `acc`, `hi`, `bad`. `paper` (default): warm off-white, black ink, one red. Put a brand's colours here |
 | `K.paper(y0, y1)` | a flat panel in the theme's background, e.g. `(0, 880)` for the top of a split |
 | `K.svg(inner)`, `K.stroke(el, t0, dur)` | an SVG over the stage, and draw a path or shape's outline on |
+| `K.icon(name, size, colour, stroke)` | a Lucide icon (ISC) from `engine/icons.js`: hospital, shield(-check), piggy-bank, landmark, receipt, heart-pulse, users, banknote, coins, lock, tag, badge-dollar-sign, file-text, globe, map-pin, plane… Add more in `tools/make_assets.mjs` |
+| `K.obj(x, y, size, icon, {fill, ink})` | an icon staged as an object: a rounded tile with depth and a soft shadow. Enter it `from: 'depth'` |
+| `K.map({land, countries: {name: colour}, view: t => ({x, y, s}), parent})` | Natural Earth world map in a 1000×520 box with 23 named countries; `.xy([lon, lat])` places points and `.fill(name, colour)` recolours. `view` zooms it. Put the map in a wrapper and animate the wrapper, because `K.show` replaces `transform` |
 
 `M` (motion.js) is there too: `M.S` (spring), `M.track` (many-target springs), `M.eo` / `M.eio` (easing), `M.icon(name, size, colour, stroke)`, `M.setText`. Its one-shape-and-cursor scene (`M.scene`) is still available for Product split interactions (`references/engine-api.md`).
 

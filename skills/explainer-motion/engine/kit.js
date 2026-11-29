@@ -149,6 +149,40 @@
     return el;
   };
 
+  // Lucide icon as an SVG string (icons.js); size in px
+  K.icon = (name, size = 64, color = K.C.ink, sw = 2) => {
+    const d = (window.KICONS || {})[name];
+    if (!d) throw new Error('no icon ' + name + ' (add it in tools/make_assets.mjs)');
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  };
+  // An icon staged as an object: a rounded tile with depth (soft shadow, a lighter top edge), not flat clip-art.
+  // fill: tile colour; ink: icon colour. Returns the element; animate it with K.show(.., {from:'depth'}).
+  K.obj = (x, y, size, name, o = {}) => {
+    const fill = o.fill || '#FFFFFF', ink = o.ink || K.C.b;
+    const el = K.el(K.icon(name, size * 0.56, ink, o.sw || 1.8), K.box(x, y, size, size, {
+      display: 'grid', placeItems: 'center', borderRadius: (size * 0.26) + 'px', background: fill,
+      boxShadow: `0 ${size * 0.04}px 0 rgba(255,255,255,.6) inset, 0 ${size * 0.12}px ${size * 0.3}px -${size * 0.08}px rgba(20,30,60,.28), 0 2px 6px rgba(20,30,60,.12)`,
+      border: o.border || '1px solid rgba(20,30,60,.06)' }), o.parent);
+    return el;
+  };
+  // World map (needs world.js, which build.py adds to any clip that calls K.map). The map is drawn in a
+  // 1000 x 520 box; place and zoom it with view(t) -> {x, y, s} (screen position of the box's origin, and scale).
+  // countries: {name: colour}; returns {el, xy([lon, lat]) -> [x, y] in the box, fill(name, colour)}.
+  K.map = (o = {}) => {
+    const W = window.KWORLD;
+    const paths = Object.entries(W.c).map(([n, d]) => `<path data-n="${n}" d="${d}" fill="${(o.countries || {})[n] || 'none'}"/>`).join('');
+    const el = K.el(`<svg width="1000" height="520" viewBox="0 0 1000 520" style="overflow:visible">
+      <path d="${W.land}" fill="${o.land || '#E6E9EF'}" stroke="${o.coast || 'none'}"/>${paths}<g class="pins"></g></svg>`,
+      K.box(0, 0, 1000, 520, { transformOrigin: '0 0' }), o.parent);
+    const ne = (lon, lat) => { const l = lon * Math.PI / 180, f = lat * Math.PI / 180, f2 = f * f, f4 = f2 * f2;
+      return [l * (0.8707 - 0.131979 * f2 + f4 * (-0.013791 + f4 * (0.003971 * f2 - 0.001529 * f4))),
+        f * (1.007226 + f2 * (0.015085 + f4 * (-0.044475 + 0.028874 * f2 - 0.005916 * f4)))]; };
+    const xy = ([lon, lat]) => { const [a, b] = ne(lon, lat); return [W.tx + W.k * a, W.ty - W.k * b]; };
+    const fill = (n, c) => { const p = el.querySelector(`[data-n="${n}"]`); if (p) p.setAttribute('fill', c); };
+    if (o.view) K.on((t) => { const v = o.view(t); el.style.left = v.x.toFixed(2) + 'px'; el.style.top = v.y.toFixed(2) + 'px'; el.style.transform = `scale(${v.s.toFixed(4)})`; });
+    return { el, xy, fill, svg: el.querySelector('svg'), pins: el.querySelector('.pins') };
+  };
+
   K.scene = ({ T, bg = null }) => {
     const st = root();
     const W = K.W, H = K.H;

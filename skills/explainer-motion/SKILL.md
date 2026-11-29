@@ -175,7 +175,7 @@ In your summary, tell the user:
 
 - `base.css` already uses the class names `.a`, `.row`, `.L`, `.blend` and `.mono` with absolute positioning or blend modes. Don't reuse them for your own elements.
 - Avoid browser globals as top-level names in clips (`top`, `name`, `status`, `parent`); the clip won't load.
-- `K.show` hides elements with `visibility`, so inline `display:flex` survives.
+- `K.show` hides elements with `visibility`, so inline `display:flex` survives. It also sets `transform`, so never `K.show` an element that something else scales or moves (a zooming map). Show a wrapper instead.
 - `M.setText` sets text only. Use `innerHTML` in a `K.on` for coloured spans.
 - An element made with `K.el` without a parent lands at the stage origin; pass the card as the parent.
 - Give a tab its real name only once the speaker has said it (`deck(..., names, ...)` in the example).
@@ -184,4 +184,4 @@ In your summary, tell the user:
 
 ## Credits
 
-`engine/motion.js`, `render.js`, `beats.js` and `build.py` come from Bart's motion-broll skill (github.com/Barty-Bart/motion-graphics, MIT, see `engine/LICENSE-motion-broll` and `engine/UPSTREAM`), adapted for portrait clips and the kit. Geist fonts are under the SIL OFL.
+`engine/motion.js`, `render.js`, `beats.js` and `build.py` come from Bart's motion-broll skill (github.com/Barty-Bart/motion-graphics, MIT, see `engine/LICENSE-motion-broll` and `engine/UPSTREAM`), adapted for portrait clips and the kit. Geist, Instrument Serif and Lexend are under the SIL OFL. Icons are Lucide (ISC, `engine/LICENSE-lucide`). The map is Natural Earth (public domain) via world-atlas and d3-geo (ISC), baked by `tools/make_assets.mjs`.
