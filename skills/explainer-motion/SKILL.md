@@ -77,6 +77,11 @@ Read `references/styles.md` and choose one style. Choose from the content first,
 | an opinion, a story or a hot take, with few facts | **Punch & pop** |
 | personal or emotional, or the footage is the point | **Raw** |
 
+**Brand first.** If the channel has a brand, the graphics wear it. For The M.D. (the-md.beehiiv.com), call `K.theme('md')`. It gives white panels, cornflower blue `#4A86F0` as the only accent, warm near-black `#1E1A17`, and Lexend type, plus `K.wash` for the painted blue of the newsletter's hero.
+- Start a video's shared file from `examples/_brand.js`, which holds the panel, labels, toggles and badge in that look.
+- For a new brand, ask for a screenshot of its site or its colours and fonts, add a theme to `K.THEMES`, and add its fonts to `engine/fonts/` (only with a licence that allows it).
+- Don't fetch a site through its bot check.
+
 If the user named a reference creator or gave a reference video, run `v2 style extract <ref>`. Fill in its guide (see v2's agent notes) and let it set the layout mix, pace and colours. Write the chosen look into `src/style.md`: the style's name, the colours and what each one means, the type sizes, the layout mix, the pace, and anything the user asked for. Every clip follows this file.
 
 ## 5. Cut
