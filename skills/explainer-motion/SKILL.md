@@ -95,13 +95,23 @@ Write `src/edl.json` and run `python3 $SKILL/scripts/cut.py src/edl.json`. The s
 
 Time every graphic from `src/words.cut.json`, never from `words.json`.
 
+**Cut the speaker out** for the pop-out card (`cardpop`, the default layout for explaining). It takes about 45 s for 2 minutes of footage:
+
+```bash
+uv venv -p 3.12 .venv-seg && uv pip install -p .venv-seg/bin/python "mediapipe==0.10.14" numpy   # once; mediapipe 0.10.x bundles the model
+.venv-seg/bin/python $SKILL/scripts/segment.py assets/scratch/work/cut.mp4 assets/scratch/work/mask.mp4 30
+```
+
+Then set `"mask": "../assets/scratch/work/mask.mp4"` in `timeline.json`.
+
 ## 6. Plan the beats
 
 A beat is one idea, usually 5 to 20 s long. For each beat, decide:
 
 - **The speaker's layout.** Read `references/layouts.md`.
   - `full`, the plain shot, is for the first 0.6 to 1 s of the hook and for personal lines.
-  - `split` puts graphics in the top 0 to 880 px and the speaker below. It is the explainer workhorse.
+  - `cardpop` is the explainer workhorse: graphics in a rounded card on top, captions in the gap, and the speaker in a card at the bottom with their head popping out over its edge.
+  - `split` puts plain graphics in the top 0 to 880 px with the speaker below, and has no cut-out.
   - `punch` is a 1.15 to 1.25× zoom for emphasis, asides and the closing question.
   - `pip`, the circle, is for when a graphic needs the whole frame, such as a table.
   - `card` and custom rects cover the rest.
@@ -117,7 +127,7 @@ Rules worth keeping. They are measured on top Reels or taken from the platforms'
 - **Safe zones at 1080×1920:**
   - The app's chrome covers the top 288 px, the bottom 672 px and the right 192 px. TikTok's buttons block x ≥ 780 below y = 840.
   - Graphics in a split live in y 300 to 860 and x 60 to 1020. Text in the lower part of the frame stays within x 120 to 888 and above y 1248.
-- **Captions get added on the platform later.** Keep the seam (y ≈ 880 in a split) and y 1150 to 1450 in full-frame shots free of graphic text.
+- **Captions get added on the platform later.** In `cardpop` they go in the gap between the two cards (y ≈ 1000–1150). Keep that gap, and y 1150 to 1450 in full-frame shots, free of graphic text.
 - **Colour means something.** One colour per side of a comparison (for example US orange, other country green), one for structure, one for highlights, and red only for warnings or "falling". Keep the same meaning across the whole video.
 
 If the user gave a reference video, extract its style first (`v2 style extract`) and match it: palette, type, how long graphics stay, how much of the runtime is the creator. Save the plan as a table (time, line, layout, graphic, the words it lands on) in your summary to the user. Don't wait for approval. v2 is the review loop.

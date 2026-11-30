@@ -18,12 +18,15 @@ timeline.json (paths relative to it; times in seconds of the OUTPUT video):
   ],
   "layers": [                         # rendered graphics; .mov with alpha or opaque .mp4
     {"file": "gfx/01-hook.mov", "in": 3.2, "out": 9.5, "z": "over"},   # z: over (default) | under
-    {"file": "gfx/02.mov", "in": 9.5, "out": 12, "src": [0, 880], "at": 1000},  # move a band of the clip
+    {"file": "gfx/02.mov", "in": 9.5, "out": 12, "src": [0, 880], "at": 1000,   # move a band of the clip,
+     "clip": [60, 1000, 960, 580, 40]},                                           # and round it into a card
   ],
-  "audio": "work/mix.wav"             # optional: replaces the video's own sound (e.g. voice + sfx mix)
+  "audio": "work/mix.wav",            # optional: replaces the video's own sound (e.g. voice + sfx mix)
+  "mask": "work/mask.mp4"             # optional: the person mask from segment.py, for layouts with "pop"
 }
 
-Layouts: full, punch, split (graphics on top), stack (speaker on top, graphics below), card, pip.
+Layouts: full, punch, split (graphics on top), stack (speaker on top, graphics below), card, cardpop (a card at
+the bottom the speaker pops out of; needs "mask"), pip.
 Layout fields: rect [x, y, w, h] in output pixels, zoom (1 = the source just covers rect), focus,
 radius (px; half the short side = a circle), outline [width, "#hex"]. Presets fill in the rest.
 A layer shorter than its slot holds its last frame. Needs ffmpeg, numpy and Pillow.
@@ -43,6 +46,9 @@ PRESETS = {
     # speaker on top, graphics below (captions can then sit in the lower third, under the face)
     "stack": {"rect": [0, 0, 1080, 1000], "zoom": 1.15, "radius": 0, "outline": [0, "#ffffff"]},
     "card":  {"rect": [48, 900, 984, 960], "zoom": 1.3, "radius": 44, "outline": [3, "#ffffff"]},
+    # the speaker in a rounded card at the bottom, head and hands breaking out over its edge
+    # (needs "mask" in the timeline: scripts/segment.py). Graphics above, captions in the gap.
+    "cardpop": {"rect": [60, 1190, 960, 670], "zoom": 1.0, "radius": 40, "outline": [0, "#ffffff"], "pop": 170, "eye": 0.30},
     "pip":   {"rect": [120, 300, 340, 340], "zoom": 2.4, "radius": 170, "outline": [6, "#ffffff"]},
 }
 EYE_LINE = 0.38       # where the eyes sit in any speaker panel, from its top
@@ -66,7 +72,7 @@ def layout_track(spec, base_focus, sx, sy):
     keys = []
     for k in spec:
         p = dict(PRESETS[k.get("name", "full")])
-        p = {**p, **{f: k[f] for f in ("rect", "zoom", "radius", "outline", "focus", "rule") if f in k}}
+        p = {**p, **{f: k[f] for f in ("rect", "zoom", "radius", "outline", "focus", "rule", "pop", "eye") if f in k}}
         p.setdefault("focus", base_focus)
         if (sx, sy) != (1, 1):
             p["rect"] = [p["rect"][0] * sx, p["rect"][1] * sy, p["rect"][2] * sx, p["rect"][3] * sy]
@@ -77,7 +83,7 @@ def layout_track(spec, base_focus, sx, sy):
     def at(t):
         cur = num(keys[0][2])
         color = keys[0][2]["outline"][1]
-        rule = keys[0][2].get("rule")
+        rule, extra = keys[0][2].get("rule"), {f: keys[0][2].get(f) for f in ("pop", "eye")}
         for t0, move, p in keys[1:]:
             if t < t0:
                 break
@@ -85,9 +91,9 @@ def layout_track(spec, base_focus, sx, sy):
             u = spring(t - t0) if move == "spring" else 1.0
             cur = [a + (b - a) * u for a, b in zip(cur, target)]
             color = p["outline"][1]
-            rule = p.get("rule")
+            rule, extra = p.get("rule"), {f: p.get(f) for f in ("pop", "eye")}
         x, y, w, h, zoom, r, ow, fx, fy = cur
-        return dict(rect=(x, y, w, h), zoom=zoom, radius=r, outline=(ow, color), focus=(fx, fy), rule=rule)
+        return dict(rect=(x, y, w, h), zoom=zoom, radius=r, outline=(ow, color), focus=(fx, fy), rule=rule, **extra)
     return at
 
 
@@ -151,8 +157,9 @@ def mask(w, h, r, ow):
     return _masks[key]
 
 
-def place_speaker(canvas, src, L):
-    """Crop src around the focus so it covers rect at L['zoom'], and paste it with its mask."""
+def place_speaker(canvas, src, L, person=None):
+    """Crop src around the focus so it covers rect at L['zoom'], and paste it with its mask. With L['pop'] and a
+    person mask (same frame, any size), the parts of the person within pop px outside the rect are drawn too."""
     H, W = canvas.shape[:2]
     sh, sw = src.shape[:2]
     x, y, w, h = L["rect"]
@@ -162,7 +169,8 @@ def place_speaker(canvas, src, L):
     fx, fy = L["focus"]
     cx = min(max(fx * sw, cw / 2), sw - cw / 2)
     # put the eyes (focus) on the eye line, EYE_LINE of the way down the panel, not in its centre
-    cy = min(max(fy * sh + (0.5 - EYE_LINE) * chh, chh / 2), sh - chh / 2)
+    eye = L.get("eye") or EYE_LINE
+    cy = min(max(fy * sh + (0.5 - eye) * chh, chh / 2), sh - chh / 2)
     box = (cx - cw / 2, cy - chh / 2, cx + cw / 2, cy + chh / 2)
     img = np.asarray(Image.fromarray(src).resize((wi, hi), Image.BILINEAR, box=box), np.float32)
     m, ring = mask(wi, hi, L["radius"], L["outline"][0])
@@ -176,10 +184,36 @@ def place_speaker(canvas, src, L):
     region = canvas[y0:y1, x0:x1].astype(np.float32)
     a = m[sub]
     canvas[y0:y1, x0:x1] = (img[sub] * a + region * (1 - a)).astype(np.uint8)
+    if L.get("pop") and person is not None:
+        pop_out(canvas, src, person, box, s, (xi, yi, wi, hi), L)
     if L.get("rule"):  # a line under the speaker's panel: [height, "#hex"]
         rh, rc = L["rule"]
         yb = min(H, yi + hi)
         canvas[yb:min(H, yb + int(rh)), max(0, xi):min(W, xi + wi)] = hexrgb(rc)
+
+
+def pop_out(canvas, src, person, box, s, rect, L):
+    """Draw the person where they reach outside the card: above it and to the sides, up to L['pop'] px."""
+    H, W = canvas.shape[:2]
+    sh, sw = src.shape[:2]
+    xi, yi, wi, hi = rect
+    p = L["pop"] / s                                   # the margin, in source pixels
+    ex0, ey0, ex1, ey1 = max(0.0, box[0] - p), max(0.0, box[1] - p), min(float(sw), box[2] + p), box[3]
+    dx0, dy0 = int(round(xi - (box[0] - ex0) * s)), int(round(yi - (box[1] - ey0) * s))
+    dw, dh = max(2, int(round((ex1 - ex0) * s))), max(2, int(round((ey1 - ey0) * s)))
+    k = person.shape[1] / sw                           # the mask may be smaller than the frame
+    img = np.asarray(Image.fromarray(src).resize((dw, dh), Image.BILINEAR, box=(ex0, ey0, ex1, ey1)), np.float32)
+    a = np.asarray(Image.fromarray(person).resize((dw, dh), Image.BILINEAR, box=(ex0 * k, ey0 * k, ex1 * k, ey1 * k)), np.float32) / 255
+    # inside the card the card already shows the person; only the outside counts
+    cx0, cy0 = xi - dx0, yi - dy0
+    a[max(0, cy0):max(0, cy0 + hi), max(0, cx0):max(0, cx0 + wi)] = 0
+    x0, y0, x1, y1 = max(0, dx0), max(0, dy0), min(W, dx0 + dw), min(H, dy0 + dh)
+    if x1 <= x0 or y1 <= y0:
+        return
+    sub = (slice(y0 - dy0, y1 - dy0), slice(x0 - dx0, x1 - dx0))
+    aa = a[sub][..., None]
+    region = canvas[y0:y1, x0:x1].astype(np.float32)
+    canvas[y0:y1, x0:x1] = (img[sub] * aa + region * (1 - aa)).astype(np.uint8)
 
 
 def place(rgba, L, H):
@@ -193,6 +227,12 @@ def place(rgba, L, H):
     band = rgba[y0:y1]
     h = min(band.shape[0], H - at)
     out[at:at + h] = band[:h]
+    if "clip" in L:  # [x, y, w, h, radius]: keep only a rounded card of the layer
+        cx, cy, cw, ch, cr = L["clip"]
+        m, _ = mask(int(cw), int(ch), cr, 0)
+        keep = np.zeros(out.shape[:2] + (1,), np.float32)
+        keep[int(cy):int(cy) + int(ch), int(cx):int(cx) + int(cw)] = m[:max(0, min(int(ch), out.shape[0] - int(cy)))]
+        out[..., 3:4] = (out[..., 3:4] * keep).astype(np.uint8)
     return out
 
 
@@ -231,6 +271,10 @@ def main():
                             "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out],
                            stdin=subprocess.PIPE)
     speaker = Reader(rel(T["video"]), sw, sh, fps, start=t_from)
+    pm = None
+    if T.get("mask"):
+        mw, mh, _ = probe(rel(T["mask"]))
+        pm = Reader(rel(T["mask"]), mw, mh, fps, start=t_from)
     layers = [dict(L, reader=None) for L in T.get("layers", [])]
     n = int(round((min(t_to, dur) - t_from) * fps))
     for f in range(n):
@@ -254,7 +298,8 @@ def main():
         for L in live:
             if L.get("z") == "under" and frames[id(L)] is not None:
                 over(canvas, frames[id(L)])
-        place_speaker(canvas, src, at(t))
+        person = pm.next()[..., 0].copy() if pm is not None else None
+        place_speaker(canvas, src, at(t), person)
         for L in live:
             if L.get("z", "over") == "over" and frames[id(L)] is not None:
                 over(canvas, frames[id(L)])
