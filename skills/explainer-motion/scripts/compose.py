@@ -18,10 +18,12 @@ timeline.json (paths relative to it; times in seconds of the OUTPUT video):
   ],
   "layers": [                         # rendered graphics; .mov with alpha or opaque .mp4
     {"file": "gfx/01-hook.mov", "in": 3.2, "out": 9.5, "z": "over"},   # z: over (default) | under
+    {"file": "gfx/02.mov", "in": 9.5, "out": 12, "src": [0, 880], "at": 1000},  # move a band of the clip
   ],
   "audio": "work/mix.wav"             # optional: replaces the video's own sound (e.g. voice + sfx mix)
 }
 
+Layouts: full, punch, split (graphics on top), stack (speaker on top, graphics below), card, pip.
 Layout fields: rect [x, y, w, h] in output pixels, zoom (1 = the source just covers rect), focus,
 radius (px; half the short side = a circle), outline [width, "#hex"]. Presets fill in the rest.
 A layer shorter than its slot holds its last frame. Needs ffmpeg, numpy and Pillow.
@@ -38,6 +40,8 @@ PRESETS = {
     "full":  {"rect": [0, 0, 1080, 1920], "zoom": 1.0, "radius": 0, "outline": [0, "#ffffff"]},
     "punch": {"rect": [0, 0, 1080, 1920], "zoom": 1.22, "radius": 0, "outline": [0, "#ffffff"]},
     "split": {"rect": [0, 880, 1080, 1040], "zoom": 1.25, "radius": 0, "outline": [0, "#ffffff"]},
+    # speaker on top, graphics below (captions can then sit in the lower third, under the face)
+    "stack": {"rect": [0, 0, 1080, 1000], "zoom": 1.15, "radius": 0, "outline": [0, "#ffffff"]},
     "card":  {"rect": [48, 900, 984, 960], "zoom": 1.3, "radius": 44, "outline": [3, "#ffffff"]},
     "pip":   {"rect": [120, 300, 340, 340], "zoom": 2.4, "radius": 170, "outline": [6, "#ffffff"]},
 }
@@ -62,7 +66,7 @@ def layout_track(spec, base_focus, sx, sy):
     keys = []
     for k in spec:
         p = dict(PRESETS[k.get("name", "full")])
-        p = {**p, **{f: k[f] for f in ("rect", "zoom", "radius", "outline", "focus") if f in k}}
+        p = {**p, **{f: k[f] for f in ("rect", "zoom", "radius", "outline", "focus", "rule") if f in k}}
         p.setdefault("focus", base_focus)
         if (sx, sy) != (1, 1):
             p["rect"] = [p["rect"][0] * sx, p["rect"][1] * sy, p["rect"][2] * sx, p["rect"][3] * sy]
@@ -73,6 +77,7 @@ def layout_track(spec, base_focus, sx, sy):
     def at(t):
         cur = num(keys[0][2])
         color = keys[0][2]["outline"][1]
+        rule = keys[0][2].get("rule")
         for t0, move, p in keys[1:]:
             if t < t0:
                 break
@@ -80,8 +85,9 @@ def layout_track(spec, base_focus, sx, sy):
             u = spring(t - t0) if move == "spring" else 1.0
             cur = [a + (b - a) * u for a, b in zip(cur, target)]
             color = p["outline"][1]
+            rule = p.get("rule")
         x, y, w, h, zoom, r, ow, fx, fy = cur
-        return dict(rect=(x, y, w, h), zoom=zoom, radius=r, outline=(ow, color), focus=(fx, fy))
+        return dict(rect=(x, y, w, h), zoom=zoom, radius=r, outline=(ow, color), focus=(fx, fy), rule=rule)
     return at
 
 
@@ -170,6 +176,24 @@ def place_speaker(canvas, src, L):
     region = canvas[y0:y1, x0:x1].astype(np.float32)
     a = m[sub]
     canvas[y0:y1, x0:x1] = (img[sub] * a + region * (1 - a)).astype(np.uint8)
+    if L.get("rule"):  # a line under the speaker's panel: [height, "#hex"]
+        rh, rc = L["rule"]
+        yb = min(H, yi + hi)
+        canvas[yb:min(H, yb + int(rh)), max(0, xi):min(W, xi + wi)] = hexrgb(rc)
+
+
+def place(rgba, L, H):
+    """A layer's frame moved on the canvas: rows src[0]..src[1] of the clip drawn from y = at.
+    Lets a clip made for the top half of a split play under a speaker who is on top."""
+    if "src" not in L:
+        return rgba
+    y0, y1 = L["src"]
+    at = L.get("at", y0)
+    out = np.zeros_like(rgba)
+    band = rgba[y0:y1]
+    h = min(band.shape[0], H - at)
+    out[at:at + h] = band[:h]
+    return out
 
 
 def over(canvas, rgba):
@@ -226,6 +250,7 @@ def main():
                 L["reader"].close()
                 L["reader"] = None
         frames = {id(L): L["reader"].next() for L in live}
+        frames = {k: (None if v is None else place(v, next(L for L in live if id(L) == k), H)) for k, v in frames.items()}
         for L in live:
             if L.get("z") == "under" and frames[id(L)] is not None:
                 over(canvas, frames[id(L)])

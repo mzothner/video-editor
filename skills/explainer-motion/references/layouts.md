@@ -7,6 +7,7 @@ Every layout is a rect on the 1080×1920 frame that the speaker fills, cropped a
 | `full` | 0, 0, 1080, 1920 | 1.0 | hook frame 0, personal lines, the ending |
 | `punch` | 0, 0, 1080, 1920 | 1.15–1.25 | emphasis, asides, a pattern break inside a long full-frame stretch |
 | `split` | 0, 880, 1080, 1040 | 1.25 | the default for explaining: graphics in 0–880 above |
+| `stack` | 0, 0, 1080, 1000 | 1.15 | the creator's preferred split (2026-11-30): speaker on top, graphics below, so captions can go in the lower third under the face. Add `"rule": [6, "#4A86F0"]` for a line under the speaker. Clips drawn for the top band move down with the layer fields `"src": [290, 870], "at": 1006` |
 | `card` | 48, 900, 984, 960 | 1.3 | split with rounded corners and an outline, for a softer, "framed" look |
 | `pip` | 120, 300, 340, 340 | 2.4 | circle; a full-frame graphic plays under it (`"z": "under"`) |
 
