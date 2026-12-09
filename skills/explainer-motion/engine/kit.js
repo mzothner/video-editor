@@ -55,9 +55,11 @@
     t.className = 'k';
     t.innerHTML = html;
     Object.assign(t.style, style);
-    (parent || root()).appendChild(t);
+    (parent || K._into || root()).appendChild(t);
     return t;
   };
+  // draw everything after this inside el, in its own coordinates (e.g. a card: 0,0 is its top-left)
+  K.into = (el) => { K._into = el; return el; };
   const px = (v) => (typeof v === 'number' ? v + 'px' : v);
   K.box = (x, y, w, h, extra = {}) => ({ left: px(x), top: px(y), width: px(w), height: h == null ? 'auto' : px(h), ...extra });
 

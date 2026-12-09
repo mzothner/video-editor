@@ -84,27 +84,23 @@ Read `references/styles.md` and choose one style. Choose from the content first,
 
 If the user named a reference creator or gave a reference video, run `v2 style extract <ref>`. Fill in its guide (see v2's agent notes) and let it set the layout mix, pace and colours. Write the chosen look into `src/style.md`: the style's name, the colours and what each one means, the type sizes, the layout mix, the pace, and anything the user asked for. Every clip follows this file.
 
-## 5. Cut
+## 5. Don't cut, unless asked
 
-Write `src/edl.json` and run `python3 $SKILL/scripts/cut.py src/edl.json`. The script tightens pauses to `max_gap`. Ranges in `drop` remove false starts, retakes and stumbles.
+**Use the footage exactly as delivered.** Creators usually edit in CapCut or similar before handing the video over, so the cut is theirs. Don't trim dead air, tighten pauses, drop lines or move pieces, not even for a stronger hook, unless the user asks for that in so many words. "Add graphics" or "better motion graphics" is never permission to cut. Time graphics straight from `src/words.json`, and set `"video"` in the timeline to the imported file. (In 2026-11 the skill cut and reordered a video on its own; the user rejected it.)
 
-- Cut between phrases, never inside a word. Keep natural beats of 0.2 to 0.4 s, and never speed up the voice.
-- Drop a filler word only when there is silence on both sides of it.
-- Remove only dead air and mistakes on your own. Cutting content (an aside, a sponsor line, a whole point) is the user's call: suggest it in your summary instead.
-- `cut.py` renders in a single pass that picks frames by time. Don't split the video into segments and join them with concat: that drifts lip sync by about a frame at half the joins.
+If the user does ask for cuts or a reordered hook, write `src/edl.json` and run `python3 $SKILL/scripts/cut.py src/edl.json`, then time everything from `src/words.cut.json`.
+- `auto` tightens pauses to `max_gap`.
+- `drop` removes ranges.
+- `segments` plays pieces of the source in a new order, each one tightened.
+- Cut between phrases, never inside a word, and never speed up the voice.
+- `cut.py` renders in one frame-accurate pass per forward run, so lip sync holds.
+- If you think the hook could be stronger, suggest the reorder in your summary. Don't do it.
 
-**A stronger hook.** Offer to move pieces when the first line isn't the strongest. List `segments` in the order to play them, each `[start, end]` in source seconds and each auto-tightened; `cut.py` renders the forward runs and joins them frame-accurately.
-- Good openers are the concrete promise ("General Medicine is building the general store for healthcare"), the credibility line ("Two of them founded PillPack, which Amazon bought"), or a striking number.
-- Cut only at pauses, and keep every pronoun's referent before it.
-- Lines that slow the hook ("I really love the framing") can go. Say exactly what moved and what was dropped.
-
-Time every graphic from `src/words.cut.json`, never from `words.json`.
-
-**Cut the speaker out** for the pop-out card (`cardpop`, the default layout for explaining). It takes about 45 s for 2 minutes of footage:
+**Cut the speaker out** of the footage (not out of the video's timeline) for the pop-out card. `cardpop` is the default layout for explaining. It takes about 45 s for 2 minutes of footage:
 
 ```bash
 uv venv -p 3.12 .venv-seg && uv pip install -p .venv-seg/bin/python "mediapipe==0.10.14" numpy   # once; mediapipe 0.10.x bundles the model
-.venv-seg/bin/python $SKILL/scripts/segment.py assets/scratch/work/cut.mp4 assets/scratch/work/mask.mp4 30
+.venv-seg/bin/python $SKILL/scripts/segment.py assets/imported/source.mov assets/scratch/work/mask.mp4 30
 ```
 
 Then set `"mask": "../assets/scratch/work/mask.mp4"` in `timeline.json`.
@@ -144,7 +140,14 @@ If the user gave a reference video, extract its style first (`v2 style extract`)
 
 ## 7. Build the clips
 
-Write one HTML fragment per beat in `src/clips/NN-name.html`, using the kit (`references/graphics.md`). Shared helpers for this video, such as a recurring tab header, go in `src/clips/_shared.js`; the build includes every `_*.js` and `_*.css` file in every clip. Clip-local time = cut time − the clip's `in`. Write that offset in a comment at the top of each clip.
+Write one HTML fragment per beat in `src/clips/NN-name.html`, using the kit (`references/graphics.md`).
+
+**Draw for the card, at its real size.** For `cardpop`, start every clip with `card()` from `examples/_card.js`. It draws the white card at (60, 400), 960×580, with rounded corners and a soft shadow, and makes it the parent of everything after it (`K.into`). All coordinates are then card coordinates: margins of 64, centre x 480.
+- Centre each composition in the card, both across and down.
+- Keep everything inside the margins.
+- Use the same object size (150 to 230) and label size (38 to 46) throughout.
+
+Never draw for another layout and shift it into the card. In 2026-12 that left the content jammed against the card's edges and crowded at the top, and the user called it out. Shared helpers for this video, such as a recurring tab header, go in `src/clips/_shared.js`; the build includes every `_*.js` and `_*.css` file in every clip. Clip-local time = cut time − the clip's `in`. Write that offset in a comment at the top of each clip.
 
 Check stills before rendering. That's quick, and it's where nearly every bug shows:
 
