@@ -160,15 +160,30 @@ Look at every sheet, at the moments where each state has settled. Fix overlaps, 
 
 ## 8. Render and compose
 
+Two speeds. **Review versions go out as drafts**: half size, no motion blur, about 3.5 minutes for a 2:49 video on 4 cores. Render full quality only when the user approves a version, or asks for the final.
+
 ```bash
+# draft for review (clips in gfx-draft/, out/final-draft.mp4); point the timeline's layers at gfx-draft/
+DRAFT=1 $SKILL/scripts/render_clips.sh src/clips assets/scratch/gfx-draft 30 3
+python3 $SKILL/scripts/compose.py src/timeline.json --draft
+# final
 $SKILL/scripts/render_clips.sh src/clips assets/scratch/gfx 30 3        # only the clips that changed
 python3 $SKILL/scripts/compose.py src/timeline.json 0 15                 # a quick look at 0–15 s
 python3 $SKILL/scripts/compose.py src/timeline.json                      # the whole video → out/final.mp4
 ```
 
-- `timeline.json` holds the speaker's layouts and the clip layers (`"z": "under"` for a full-frame graphic behind a pip). Its format is in the docstring at the top of `compose.py`.
-- Clips render at about 10× real time, so run three at once on four cores. Composing runs at about 2× real time.
-- Pull frames from `out/final.mp4` at each layout change and each graphic's landing moment, and look at them on your footage. Check the framing: the eyes sit on the eye line in every panel, and no chin is cut off at the seam.
+What makes it fast (measured on a 12 s clip, 4-core cloud container):
+- **Capture only the card.** `card()` sets `window.CAPTURE` (the card and its shadow), so the renderer screenshots only that box, and the timeline places it with `"pos": [20, 390]` on each layer.
+- **Blur only what moves.** The renderer draws each frame once. If that frame equals the previous one (a held state), it reuses it instead of taking 4 motion-blur samples.
+- **Drafts:** `DRAFT=1` renders at half size with one sample per frame, and `--draft` composes at 540×960 with a fast encode.
+- **Timings:** the old full-frame render took 98 s for that clip; the new full render takes 50 s; a draft takes 14 s.
+- **On the creator's own Mac** (10+ cores), expect another 3–4×.
+
+Other notes:
+- `timeline.json` holds the speaker's layouts and the clip layers. Use `"z": "under"` for a full-frame graphic behind a pip, and `"pos"` for clips captured in a box. Its format is in the docstring at the top of `compose.py`.
+- Run three clip renders at once on four cores.
+- Pull frames from the output at each layout change and each graphic's landing moment, and look at them on your footage. Check the framing: the eyes sit on the eye line in every panel, and no chin is cut off at the seam.
+- Delete `out/final-draft.mp4` before a final save, so v2 doesn't store it, or save the draft as the version's render on purpose.
 
 **Optional sound pass:** the `sound-effects` skill from github.com/Barty-Bart/motion-graphics (MIT) places real CC0 whooshes and pops on the cuts and mixes to −14/−16 LUFS. Give each effect something visible to sync with, about one every 2 s at most. Pass its mix to `compose.py` as `"audio"`.
 

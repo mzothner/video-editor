@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Compose the final video: the speaker moved between layouts, with graphics under and over them.
 
-usage: python3 compose.py timeline.json [from to]    (from/to: render only that stretch, for a quick look)
+usage: python3 compose.py timeline.json [from to] [--draft]
+  from/to: only that stretch, for a quick look. --draft: half size and a fast encode, for review versions.
 
 timeline.json (paths relative to it; times in seconds of the OUTPUT video):
 {
@@ -20,6 +21,7 @@ timeline.json (paths relative to it; times in seconds of the OUTPUT video):
     {"file": "gfx/01-hook.mov", "in": 3.2, "out": 9.5, "z": "over"},   # z: over (default) | under
     {"file": "gfx/02.mov", "in": 9.5, "out": 12, "src": [0, 880], "at": 1000,   # move a band of the clip,
      "clip": [60, 1000, 960, 580, 40]},                                           # and round it into a card
+    {"file": "gfx/03.mov", "in": 12, "out": 15, "pos": [20, 390]},  # a clip captured in a box (window.CAPTURE), placed here
   ],
   "audio": "work/mix.wav",            # optional: replaces the video's own sound (e.g. voice + sfx mix)
   "mask": "work/mask.mp4"             # optional: the person mask from segment.py, for layouts with "pop"
@@ -76,6 +78,12 @@ def layout_track(spec, base_focus, sx, sy):
         p.setdefault("focus", base_focus)
         if (sx, sy) != (1, 1):
             p["rect"] = [p["rect"][0] * sx, p["rect"][1] * sy, p["rect"][2] * sx, p["rect"][3] * sy]
+            p["radius"] = p["radius"] * sx
+            p["outline"] = [p["outline"][0] * sx, p["outline"][1]]
+            if p.get("pop"):
+                p["pop"] = p["pop"] * sx
+            if p.get("rule"):
+                p["rule"] = [p["rule"][0] * sx, p["rule"][1]]
         keys.append((k["t"], k.get("move", "cut"), p))
     keys.sort(key=lambda k: k[0])
     num = lambda p: [*p["rect"], p["zoom"], p["radius"], p["outline"][0], *p["focus"]]
@@ -236,7 +244,16 @@ def place(rgba, L, H):
     return out
 
 
-def over(canvas, rgba):
+def over(canvas, rgba, ox=0, oy=0):
+    """Blend rgba onto the canvas with its top-left at (ox, oy); parts outside the canvas are dropped."""
+    H, W = canvas.shape[:2]
+    if ox or oy or rgba.shape[:2] != (H, W):
+        h, w = rgba.shape[:2]
+        x0, y0, x1, y1 = max(0, ox), max(0, oy), min(W, ox + w), min(H, oy + h)
+        if x1 <= x0 or y1 <= y0:
+            return
+        over(canvas[y0:y1, x0:x1], rgba[y0 - oy:y1 - oy, x0 - ox:x1 - ox])
+        return
     a = rgba[..., 3:4]
     nz = np.nonzero(a[..., 0])
     if len(nz[0]) == 0:
@@ -252,10 +269,18 @@ def main():
     T = json.loads(tl_path.read_text())
     base = tl_path.parent
     rel = lambda p: p if pathlib.Path(p).is_absolute() else str(base / p)
+    # --draft: half size, quick encode, for review versions (render clips with DRAFT=1 to match)
+    draft = "--draft" in sys.argv
+    if draft:
+        sys.argv.remove("--draft")
     W, H = T.get("size", [W0, H0])
+    k = 0.5 if draft else 1.0
+    W, H = int(W * k) // 2 * 2, int(H * k) // 2 * 2
     fps = T.get("fps", 30)
     sw, sh, dur = probe(rel(T["video"]))
     at = layout_track(T["layouts"], T.get("focus", [0.5, 0.3]), W / W0, H / H0)
+    if draft:
+        sw, sh = sw // 4 * 2, sh // 4 * 2
     bg = np.array(hexrgb(T.get("bg", "#0B0B0D")), np.uint8)
     out = rel(T["out"])
     pathlib.Path(out).parent.mkdir(parents=True, exist_ok=True)
@@ -264,17 +289,19 @@ def main():
     t_to = float(sys.argv[3]) if len(sys.argv) > 3 else dur
     if len(sys.argv) > 3:
         out = str(pathlib.Path(out).with_name(pathlib.Path(out).stem + f"-{t_from:g}-{t_to:g}.mp4"))
+    if draft:
+        out = str(pathlib.Path(out).with_name(pathlib.Path(out).stem + "-draft.mp4"))
     audio = rel(T["audio"]) if T.get("audio") else rel(T["video"])
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                             "-r", str(fps), "-i", "-", "-ss", f"{t_from:.3f}", "-i", audio, "-map", "0:v", "-map", "1:a?",
-                            "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-pix_fmt", "yuv420p",
+                            "-c:v", "libx264", "-crf", "23" if draft else "17", "-preset", "veryfast" if draft else "medium", "-pix_fmt", "yuv420p",
                             "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out],
                            stdin=subprocess.PIPE)
     speaker = Reader(rel(T["video"]), sw, sh, fps, start=t_from)
     pm = None
     if T.get("mask"):
         mw, mh, _ = probe(rel(T["mask"]))
-        pm = Reader(rel(T["mask"]), mw, mh, fps, start=t_from)
+        pm = Reader(rel(T["mask"]), int(mw * k) // 2 * 2, int(mh * k) // 2 * 2, fps, start=t_from)
     layers = [dict(L, reader=None) for L in T.get("layers", [])]
     n = int(round((min(t_to, dur) - t_from) * fps))
     for f in range(n):
@@ -288,7 +315,13 @@ def main():
         for L in layers:
             if L["in"] <= t < L["out"]:
                 if L["reader"] is None:
-                    L["reader"] = Reader(rel(L["file"]), W, H, fps, alpha=True, start=t - L["in"])
+                    if "pos" in L:  # a clip captured in a box (window.CAPTURE): read it at its own size
+                        lw, lh, _ = probe(rel(L["file"]))
+                        if draft and lw > 700:  # a full-size render in a draft compose: halve it
+                            lw, lh = lw // 4 * 2, lh // 4 * 2
+                        L["reader"] = Reader(rel(L["file"]), lw, lh, fps, alpha=True, start=t - L["in"])
+                    else:
+                        L["reader"] = Reader(rel(L["file"]), W, H, fps, alpha=True, start=t - L["in"])
                 live.append(L)
             elif L["reader"] is not None and t >= L["out"]:
                 L["reader"].close()
@@ -302,7 +335,7 @@ def main():
         place_speaker(canvas, src, at(t), person)
         for L in live:
             if L.get("z", "over") == "over" and frames[id(L)] is not None:
-                over(canvas, frames[id(L)])
+                over(canvas, frames[id(L)], *[int(v * k) for v in L.get("pos", (0, 0))])
         enc.stdin.write(canvas.tobytes())
         if f % (fps * 10) == 0:
             print(f"  {t:6.1f}s / {dur:.1f}s", flush=True)

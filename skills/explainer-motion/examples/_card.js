@@ -2,6 +2,8 @@
 // Copy into a video's src/clips/ next to _brand.js (which sets the theme and defines label/serif).
 // Card coordinates: 960 x 580, margins 64, centre x 480. Call card() first in every clip.
 const CW = 960, CH = 580, PAD = 64, MID = 480;
+// the renderer captures only this box (card plus its shadow); the timeline places it with "pos": [20, 390]
+window.CAPTURE = {x: 20, y: 390, width: 1040, height: 660};
 function card() {
   const c = K.el('', K.box(60, 400, CW, CH, {background: '#FFFFFF', borderRadius: '40px', overflow: 'hidden',
     boxShadow: '0 28px 60px -28px rgba(30,50,90,.30)'}));
