@@ -93,6 +93,11 @@ Write `src/edl.json` and run `python3 $SKILL/scripts/cut.py src/edl.json`. The s
 - Remove only dead air and mistakes on your own. Cutting content (an aside, a sponsor line, a whole point) is the user's call: suggest it in your summary instead.
 - `cut.py` renders in a single pass that picks frames by time. Don't split the video into segments and join them with concat: that drifts lip sync by about a frame at half the joins.
 
+**A stronger hook.** Offer to move pieces when the first line isn't the strongest. List `segments` in the order to play them, each `[start, end]` in source seconds and each auto-tightened; `cut.py` renders the forward runs and joins them frame-accurately.
+- Good openers are the concrete promise ("General Medicine is building the general store for healthcare"), the credibility line ("Two of them founded PillPack, which Amazon bought"), or a striking number.
+- Cut only at pauses, and keep every pronoun's referent before it.
+- Lines that slow the hook ("I really love the framing") can go. Say exactly what moved and what was dropped.
+
 Time every graphic from `src/words.cut.json`, never from `words.json`.
 
 **Cut the speaker out** for the pop-out card (`cardpop`, the default layout for explaining). It takes about 45 s for 2 minutes of footage:
@@ -131,6 +136,11 @@ Rules worth keeping. They are measured on top Reels or taken from the platforms'
 - **Colour means something.** One colour per side of a comparison (for example US orange, other country green), one for structure, one for highlights, and red only for warnings or "falling". Keep the same meaning across the whole video.
 
 If the user gave a reference video, extract its style first (`v2 style extract`) and match it: palette, type, how long graphics stay, how much of the runtime is the creator. Save the plan as a table (time, line, layout, graphic, the words it lands on) in your summary to the user. Don't wait for approval. v2 is the review loop.
+
+**Logos.** When the user asks for a company's logo, use the real one: the SVG from the company's own site (look for `logo` in the homepage's image and link tags).
+- Ask for the site's host to be allowed rather than recreating the logo.
+- Embed the SVG in a shared `_*.js`, and show it the first time the name is said.
+- Never fetch through a bot check, and never use a logo for a company the user didn't ask for. Write other companies as plain text.
 
 ## 7. Build the clips
 

@@ -26,7 +26,9 @@ window.KWORLD = {land: ${JSON.stringify(round(p(land)))}, c: ${JSON.stringify(C)
 // icons
 const names = ['hospital', 'shield', 'shield-check', 'piggy-bank', 'landmark', 'receipt', 'heart-pulse', 'activity', 'users', 'user', 'wallet',
   'banknote', 'hand-coins', 'coins', 'lock', 'scale', 'stethoscope', 'pill', 'building-2', 'badge-dollar-sign', 'file-text', 'trending-down',
-  'trending-up', 'globe', 'map-pin', 'plane', 'briefcase', 'circle-dollar-sign', 'tag', 'link', 'puzzle', 'check', 'x', 'arrow-right', 'toggle-right', 'baby', 'hourglass'];
+  'trending-up', 'globe', 'map-pin', 'plane', 'briefcase', 'circle-dollar-sign', 'tag', 'link', 'puzzle', 'check', 'x', 'arrow-right', 'toggle-right', 'baby', 'hourglass',
+  'store', 'shopping-bag', 'message-circle', 'bot', 'flask-conical', 'video', 'smartphone', 'layers', 'credit-card', 'id-card', 'calendar-check',
+  'sparkles', 'circle-help', 'watch', 'syringe', 'clipboard-check', 'badge-check', 'circle-x', 'zap', 'search', 'route'];
 const I = {};
 for (const n of names) {
   const f = path.join(nm, 'lucide-static/icons', n + '.svg');
