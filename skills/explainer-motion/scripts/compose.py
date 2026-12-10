@@ -201,7 +201,7 @@ def place_speaker(canvas, src, L, person=None):
 
 
 def pop_out(canvas, src, person, box, s, rect, L):
-    """Draw the person where they reach outside the card: above it and to the sides, up to L['pop'] px."""
+    """Draw the person where they reach above the card's top edge, up to L['pop'] px."""
     H, W = canvas.shape[:2]
     sh, sw = src.shape[:2]
     xi, yi, wi, hi = rect
@@ -212,9 +212,15 @@ def pop_out(canvas, src, person, box, s, rect, L):
     k = person.shape[1] / sw                           # the mask may be smaller than the frame
     img = np.asarray(Image.fromarray(src).resize((dw, dh), Image.BILINEAR, box=(ex0, ey0, ex1, ey1)), np.float32)
     a = np.asarray(Image.fromarray(person).resize((dw, dh), Image.BILINEAR, box=(ex0 * k, ey0 * k, ex1 * k, ey1 * k)), np.float32) / 255
-    # inside the card the card already shows the person; only the outside counts
-    cx0, cy0 = xi - dx0, yi - dy0
-    a[max(0, cy0):max(0, cy0 + hi), max(0, cx0):max(0, cx0 + wi)] = 0
+    # only ABOVE the card: the head and raised hands break out over its top edge. Along the sides and near the
+    # bottom corners, spill-over (sweater, desk, a blurred hand) left ragged pixels next to the rounded corners,
+    # so there the card's own rounded edge is the boundary.
+    cy0 = yi - dy0
+    a[max(0, cy0):, :] = 0
+    # a soft 6 px fade into the card's edge, so the hair doesn't end in a hard line on it
+    fade = min(6, max(0, cy0))
+    if fade:
+        a[cy0 - fade:cy0] *= np.linspace(1, 0.6, fade, dtype=np.float32)[:, None]
     x0, y0, x1, y1 = max(0, dx0), max(0, dy0), min(W, dx0 + dw), min(H, dy0 + dh)
     if x1 <= x0 or y1 <= y0:
         return
