@@ -51,7 +51,7 @@ PRESETS = {
     # the speaker in a rounded card at the bottom, the top of the head breaking out over its top edge. eye 0.22 lets
     # only the crown and hair out; 0.13 put the whole forehead outside and the creator called it "too cut out"
     # (needs "mask" in the timeline: scripts/segment.py). Graphics above, captions in the gap.
-    "cardpop": {"rect": [60, 1190, 960, 670], "zoom": 1.08, "radius": 40, "outline": [0, "#ffffff"], "pop": 120, "eye": 0.22},
+    "cardpop": {"rect": [60, 1190, 960, 670], "zoom": 1.08, "radius": 40, "outline": [0, "#ffffff"], "pop": 260, "eye": 0.22},
     "pip":   {"rect": [120, 300, 340, 340], "zoom": 2.4, "radius": 170, "outline": [6, "#ffffff"]},
 }
 EYE_LINE = 0.38       # where the eyes sit in any speaker panel, from its top
