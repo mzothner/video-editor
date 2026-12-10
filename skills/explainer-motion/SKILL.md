@@ -211,6 +211,12 @@ In your summary, tell the user:
 
 ## Gotchas
 
+- **The pop-out card (the creator's review, 2026-12):**
+  - Only the top of the head breaks out: keep `cardpop`'s default `eye` 0.22 and don't push it up.
+  - The speaker must be drawn as one image with one alpha (`place_popout`). Drawing the card and the cut-out above it separately left a line across the face.
+  - Never let the cut-out spill past the sides or bottom corners: it leaves ragged pixels.
+  - Check the head and the four corners zoomed in on a few frames before every push.
+
 - `base.css` already uses the class names `.a`, `.row`, `.L`, `.blend` and `.mono` with absolute positioning or blend modes. Don't reuse them for your own elements.
 - Avoid browser globals as top-level names in clips (`top`, `name`, `status`, `parent`); the clip won't load.
 - `K.show` hides elements with `visibility`, so inline `display:flex` survives. It also sets `transform`, so never `K.show` an element that something else scales or moves (a zooming map). Show a wrapper instead.

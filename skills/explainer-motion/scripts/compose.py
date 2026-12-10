@@ -48,9 +48,10 @@ PRESETS = {
     # speaker on top, graphics below (captions can then sit in the lower third, under the face)
     "stack": {"rect": [0, 0, 1080, 1000], "zoom": 1.15, "radius": 0, "outline": [0, "#ffffff"]},
     "card":  {"rect": [48, 900, 984, 960], "zoom": 1.3, "radius": 44, "outline": [3, "#ffffff"]},
-    # the speaker in a rounded card at the bottom, head and hands breaking out over its edge
+    # the speaker in a rounded card at the bottom, the top of the head breaking out over its top edge. eye 0.22 lets
+    # only the crown and hair out; 0.13 put the whole forehead outside and the creator called it "too cut out"
     # (needs "mask" in the timeline: scripts/segment.py). Graphics above, captions in the gap.
-    "cardpop": {"rect": [60, 1190, 960, 670], "zoom": 1.0, "radius": 40, "outline": [0, "#ffffff"], "pop": 170, "eye": 0.30},
+    "cardpop": {"rect": [60, 1190, 960, 670], "zoom": 1.08, "radius": 40, "outline": [0, "#ffffff"], "pop": 120, "eye": 0.22},
     "pip":   {"rect": [120, 300, 340, 340], "zoom": 2.4, "radius": 170, "outline": [6, "#ffffff"]},
 }
 EYE_LINE = 0.38       # where the eyes sit in any speaker panel, from its top
@@ -180,6 +181,9 @@ def place_speaker(canvas, src, L, person=None):
     eye = L.get("eye") or EYE_LINE
     cy = min(max(fy * sh + (0.5 - eye) * chh, chh / 2), sh - chh / 2)
     box = (cx - cw / 2, cy - chh / 2, cx + cw / 2, cy + chh / 2)
+    if L.get("pop") and person is not None:
+        place_popout(canvas, src, person, box, s, (xi, yi, wi, hi), L)
+        return
     img = np.asarray(Image.fromarray(src).resize((wi, hi), Image.BILINEAR, box=box), np.float32)
     m, ring = mask(wi, hi, L["radius"], L["outline"][0])
     if ring is not None:
@@ -192,35 +196,32 @@ def place_speaker(canvas, src, L, person=None):
     region = canvas[y0:y1, x0:x1].astype(np.float32)
     a = m[sub]
     canvas[y0:y1, x0:x1] = (img[sub] * a + region * (1 - a)).astype(np.uint8)
-    if L.get("pop") and person is not None:
-        pop_out(canvas, src, person, box, s, (xi, yi, wi, hi), L)
     if L.get("rule"):  # a line under the speaker's panel: [height, "#hex"]
         rh, rc = L["rule"]
         yb = min(H, yi + hi)
         canvas[yb:min(H, yb + int(rh)), max(0, xi):min(W, xi + wi)] = hexrgb(rc)
 
 
-def pop_out(canvas, src, person, box, s, rect, L):
-    """Draw the person where they reach above the card's top edge, up to L['pop'] px."""
+def place_popout(canvas, src, person, box, s, rect, L):
+    """The speaker in a rounded card with the head breaking out over its top edge, drawn as ONE image with ONE
+    alpha: the card's rounded shape, joined with the person's cut-out from the card's top down to SEAM px into it.
+    Drawing the card and the part above it separately left a visible line across the face where they met."""
     H, W = canvas.shape[:2]
     sh, sw = src.shape[:2]
     xi, yi, wi, hi = rect
-    p = L["pop"] / s                                   # the margin, in source pixels
-    ex0, ey0, ex1, ey1 = max(0.0, box[0] - p), max(0.0, box[1] - p), min(float(sw), box[2] + p), box[3]
-    dx0, dy0 = int(round(xi - (box[0] - ex0) * s)), int(round(yi - (box[1] - ey0) * s))
-    dw, dh = max(2, int(round((ex1 - ex0) * s))), max(2, int(round((ey1 - ey0) * s)))
+    top = min(L["pop"] / s, box[1])                    # how far above the card to draw, in source pixels
+    ext = (box[0], box[1] - top, box[2], box[3])
+    up = int(round(top * s))                           # the same, in canvas pixels
+    dw, dh = wi, hi + up
+    img = np.asarray(Image.fromarray(src).resize((dw, dh), Image.BILINEAR, box=ext), np.float32)
     k = person.shape[1] / sw                           # the mask may be smaller than the frame
-    img = np.asarray(Image.fromarray(src).resize((dw, dh), Image.BILINEAR, box=(ex0, ey0, ex1, ey1)), np.float32)
-    a = np.asarray(Image.fromarray(person).resize((dw, dh), Image.BILINEAR, box=(ex0 * k, ey0 * k, ex1 * k, ey1 * k)), np.float32) / 255
-    # only ABOVE the card: the head and raised hands break out over its top edge. Along the sides and near the
-    # bottom corners, spill-over (sweater, desk, a blurred hand) left ragged pixels next to the rounded corners,
-    # so there the card's own rounded edge is the boundary.
-    cy0 = yi - dy0
-    a[max(0, cy0):, :] = 0
-    # a soft 6 px fade into the card's edge, so the hair doesn't end in a hard line on it
-    fade = min(6, max(0, cy0))
-    if fade:
-        a[cy0 - fade:cy0] *= np.linspace(1, 0.6, fade, dtype=np.float32)[:, None]
+    pm = np.asarray(Image.fromarray(person).resize((dw, dh), Image.BILINEAR, box=tuple(v * k for v in ext)), np.float32) / 255
+    a = np.zeros((dh, dw), np.float32)
+    m, _ = mask(wi, hi, L["radius"], 0)
+    a[up:] = m[..., 0]
+    SEAM = 12                                          # the cut-out reaches this far into the card, past its anti-aliased edge
+    a[:up + SEAM] = np.maximum(a[:up + SEAM], pm[:up + SEAM])
+    dx0, dy0 = xi, yi - up
     x0, y0, x1, y1 = max(0, dx0), max(0, dy0), min(W, dx0 + dw), min(H, dy0 + dh)
     if x1 <= x0 or y1 <= y0:
         return
