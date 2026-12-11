@@ -59,7 +59,7 @@ ffmpeg -v error -i assets/imported/source.mov -vf "fps=1/6,scale=270:-2,tile=8x3
 
 Look at the contact sheet yourself, and note four things:
 
-- Where the speaker's eyes are, as `[x, y]` from 0 to 1 of the frame. This becomes `focus` in the timeline. Measure it on a frame with a grid; don't guess.
+- Where the speaker's eyes are, as `[x, y]` from 0 to 1 of the frame. This becomes `focus` in the timeline. **Measure it, never estimate it from a contact sheet.** Run `python3 $SKILL/scripts/focus.py assets/scratch/work/mask.mp4` once the cut-out exists; it finds the top of the head and places the eyes below it. A guessed focus (0.32 for a speaker whose eyes were at 0.41) put the whole head inside the pop-out card.
 - Whether the background is bright or dark.
 - How much empty space surrounds the speaker.
 - Whether the shot is one take or already cut.
